@@ -1,0 +1,17 @@
+[
+  {
+    "name": "gw-normal-01",
+    "api_key": "sk_live_7d4c98bc01ba4c9b91de6a0d00e43768",
+    "profile": "NORMAL"
+  },
+  {
+    "name": "gw-attacker-burst-02",
+    "api_key": "sk_live_1d4f5e1d1b6443a7a19ec4e6ca7fa63b",
+    "profile": "ATTACK_BURST"
+  },
+  {
+    "name": "gw-critical-03",
+    "api_key": "sk_live_13173513e89946fbbfeac1d56d29b1df",
+    "profile": "CRITICAL"
+  }
+]

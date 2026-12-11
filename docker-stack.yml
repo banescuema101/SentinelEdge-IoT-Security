@@ -1,0 +1,87 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: sentineledge
+      POSTGRES_USER: sentinel_user
+      POSTGRES_PASSWORD: sentinel_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_swarm_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - data_net
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - data_net
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json
+    networks:
+      - mgmt_net
+
+  device-management-service:
+    image: sentineledge/device-management-service:1.0
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/sentineledge
+      SPRING_DATASOURCE_USERNAME: sentinel_user
+      SPRING_DATASOURCE_PASSWORD: sentinel_pass
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/sentineledge
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/sentineledge/protocol/openid-connect/certs
+    ports:
+      - "8081:8081"
+    networks:
+      - data_net
+      - mgmt_net
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  telemetry-ingestion-service:
+    image: sentineledge/telemetry-ingestion-service:1.0
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/sentineledge
+      SPRING_DATASOURCE_USERNAME: sentinel_user
+      SPRING_DATASOURCE_PASSWORD: sentinel_pass
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      RATE_LIMIT_MAX: 60
+    ports:
+      - "8085:8082"
+    networks:
+      - data_net
+      - telemetry_net
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+networks:
+  data_net:
+    driver: overlay
+  mgmt_net:
+    driver: overlay
+  telemetry_net:
+    driver: overlay
+
+volumes:
+  postgres_swarm_data:
+
+
+    #to-do

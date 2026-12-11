@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sentinel_postgres
+    environment:
+      POSTGRES_DB: sentineledge
+      POSTGRES_USER: sentinel_user
+      POSTGRES_PASSWORD: sentinel_pass
+    ports:
+      # mapping the same port the docker postgresql actually
+      # starts.: my_pc_port: port_container.
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # for automatic initialization script of my db
+      # that is placed in: /docker-entrypoint-initdb.d/
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  redis:
+    image: redis:7-alpine
+    container_name: sentinel_redis
+    ports:
+      - "6379:6379"
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: sentinel_keycloak
+    # because only start cmd would have started
+    # in a production mode.
+    command: ["start-dev"]
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - "8180:8080"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: sentinel_mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  # I define the volume used above so that
+  # docker will know how to create and manage it.
+  postgres_data:
+

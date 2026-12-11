@@ -1,0 +1,22 @@
+# Maven / Java build
+target/
+*.jar
+*.war
+
+# IntelliJ IDEA & VS Code
+.idea/
+*.iml
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+
+# OS & Environment
+.DS_Store
+Thumbs.db
+.env
+*.zip
+
+*.zip

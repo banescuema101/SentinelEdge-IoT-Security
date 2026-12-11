@@ -1,0 +1,34 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: telemetry_ingestion_service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/sentineledge}
+    username: ${SPRING_DATASOURCE_USERNAME:sentinel_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:sentinel_pass}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+
+# A custom property defined here:
+# I will inject it in the code with @Value
+# I define a limit of 60 packets/ minute per device
+# before Redis will return 429 Too Many Request.
+
+app:
+  rate-limit:
+    max-requests-per-minute: ${RATE_LIMIT_MAX:60}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

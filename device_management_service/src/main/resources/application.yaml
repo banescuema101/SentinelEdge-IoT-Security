@@ -1,0 +1,46 @@
+server:
+  port: 8081
+# I will start this service on port 8081
+
+spring:
+  application:
+    name: device_management_service
+
+  datasource:
+    # below are the parameters for PostgreSQL db
+    # defined in docker-compose.dev.yml
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/sentineledge}
+    username: ${SPRING_DATASOURCE_USERNAME:sentinel_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:sentinel_pass}
+
+  # for checking that our Java classes (Entities)
+  # will correspond with the PostgreSQL table columns.
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+
+  # The Redis server's address
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+
+  # I connect the microservice with the sentineledge realm from KeyCloak (localhost:8180)
+  # La fiecare request Bearer, Spring o sa descarce cheia public de la aceasta adresa si va verifica automat daca token-ul
+  # e valid si va verifica ce rol are utilizatorul.
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI:http://localhost:8180/realms/sentineledge}
+
+          # a.i Spring sa dsecarce cheile publice prin reteaua Docker, dar sa accepte iss-ul de pe localhost:8180
+          jwk-set-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI:http://localhost:8180/realms/sentineledge/protocol/openid-connect/certs}
+
+# I activate the /actuator/health and /actuator/promethous
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
