@@ -21,6 +21,10 @@ spring:
           starttls:
             enable: ${SPRING_MAIL_STARTTLS:false}
 
+app:
+  alert:
+    recipient: ${ALERT_MAIL_TO:banescuema@gmail.com}
+
 management:
   endpoints:
     web:
