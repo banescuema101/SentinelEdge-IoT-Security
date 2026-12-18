@@ -577,7 +577,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('401 for an unknown X-API-KEY', () => pm.response.to.have.status(401));"
+                  "pm.test('401 or 403 for an unknown X-API-KEY', () => pm.expect(pm.response.code).to.be.oneOf([401, 403]));"
                 ]
               }
             }

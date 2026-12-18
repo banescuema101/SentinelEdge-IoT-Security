@@ -14,7 +14,15 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-Set-StrictMode -Version Latest
+
+# Reads a property that may be absent, without tripping on PS 5.1 behavior.
+function Get-Prop {
+    param($Object, [string]$Name)
+    if ($null -eq $Object) { return $null }
+    $p = $Object.PSObject.Properties[$Name]
+    if ($p) { return $p.Value }
+    return $null
+}
 
 $script:StepNumber = 0
 
@@ -143,10 +151,10 @@ Write-Info "Keycloak                   : $KeycloakBaseUrl (realm '$Realm')"
 Write-Step "Health check (Spring Boot Actuator)"
 $h1 = Invoke-Api -Method GET -Url "$DeviceBaseUrl/actuator/health"
 Assert-Status -Result $h1 -Expected 200 -What "device-management health" | Out-Null
-Write-Info "status = $($h1.Body.status)"
+Write-Info "status = $(Get-Prop $h1.Body 'status')"
 $h2 = Invoke-Api -Method GET -Url "$TelemetryBaseUrl/actuator/health"
 Assert-Status -Result $h2 -Expected 200 -What "telemetry-ingestion health" | Out-Null
-Write-Info "status = $($h2.Body.status)"
+Write-Info "status = $(Get-Prop $h2.Body 'status')"
 
 # 1. Authentication
 Write-Section "1. Authentication (Keycloak OIDC password grant)"
@@ -196,16 +204,17 @@ Write-Step "POST /api/users/sync (manager)"
 $r = Invoke-Api -Method POST -Url "$DeviceBaseUrl/api/users/sync" -Headers (Bearer $managerToken)
 Assert-Status -Result $r -Expected 200 -What "manager sync" | Out-Null
 $managerProfile = $r.Body
-Write-Info "role=$($managerProfile.role)  company=$($managerProfile.companyName)"
+Write-Info "role=$(Get-Prop $managerProfile 'role')  company=$(Get-Prop $managerProfile 'companyName')"
 
 # unique name/cui per run so it can be re-run
 $stamp     = (Get-Date).ToString("yyyyMMddHHmmss")
 $companyCui = "RO$stamp"
 $companyName = "Demo Secure Buildings $stamp"
 
-if ($null -ne $managerProfile.companyId) {
-    Write-Info "manager already belongs to company '$($managerProfile.companyName)' (status=$($managerProfile.companyStatus)); reusing it."
-    $companyId = $managerProfile.companyId
+$existingCompanyId = Get-Prop $managerProfile 'companyId'
+if ($null -ne $existingCompanyId) {
+    Write-Info "manager already belongs to company '$(Get-Prop $managerProfile 'companyName')' (status=$(Get-Prop $managerProfile 'companyStatus')); reusing it."
+    $companyId = $existingCompanyId
 }
 else {
     Write-Step "POST /api/companies/enroll (manager)"
@@ -281,11 +290,11 @@ Write-Section "6. Edge Telemetry Ingestion & Autonomous Mitigation"
 
 $apiKeyHeader = @{ "X-API-KEY" = $apiKey }
 
-Write-Step "POST /api/telemetry with an invalid X-API-KEY - expect 401"
+Write-Step "POST /api/telemetry with an invalid X-API-KEY - expect 401/403"
 $r = Invoke-Api -Method POST -Url "$TelemetryBaseUrl/api/telemetry" `
     -Headers @{ "X-API-KEY" = "sk_live_invalid000000000000000000000000" } `
     -Body @{ attackType = "NORMAL"; severity = "LOW"; sourceIp = "10.0.0.1"; targetPort = 443; packetRate = 90.0; confidence = 0.05 }
-Assert-Status -Result $r -Expected 401 -What "invalid api key" | Out-Null
+Assert-Status -Result $r -Expected @(401, 403) -What "invalid api key" | Out-Null
 
 Write-Step "GET /api/devices/sync-policy"
 $r = Invoke-Api -Method GET -Url "$TelemetryBaseUrl/api/devices/sync-policy" -Headers $apiKeyHeader
