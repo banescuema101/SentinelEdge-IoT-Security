@@ -1,0 +1,869 @@
+{
+  "info": {
+    "name": "SentinelEdge IoT - Full API",
+    "description": "End-to-end API tests. Import the 'SentinelEdge IoT - Local' environment, select it, then run the folders in order (the Collection Runner does this).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [],
+  "item": [
+    {
+      "name": "0. Pre-flight",
+      "item": [
+        {
+          "name": "Health - device-management-service",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{deviceBaseUrl}}/actuator/health", "host": ["{{deviceBaseUrl}}"], "path": ["actuator", "health"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('device-management is UP (200)', () => pm.response.to.have.status(200));",
+                  "pm.test('status = UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Health - telemetry-ingestion-service",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{telemetryBaseUrl}}/actuator/health", "host": ["{{telemetryBaseUrl}}"], "path": ["actuator", "health"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('telemetry-ingestion is UP (200)', () => pm.response.to.have.status(200));",
+                  "pm.test('status = UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Token - PLATFORM_ADMIN (admin_platform)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "client_id", "value": "{{clientId}}" },
+                { "key": "client_secret", "value": "{{clientSecret}}" },
+                { "key": "username", "value": "admin_platform" },
+                { "key": "password", "value": "admin" }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakBaseUrl}}/realms/{{realm}}/protocol/openid-connect/token",
+              "host": ["{{keycloakBaseUrl}}"],
+              "path": ["realms", "{{realm}}", "protocol", "openid-connect", "token"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('got a token (200)', () => pm.response.to.have.status(200));",
+                  "var t = pm.response.json().access_token;",
+                  "pm.expect(t, 'access_token present').to.be.a('string').and.not.empty;",
+                  "pm.environment.set('adminToken', t);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token - COMPANY_ADMIN (manager)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "client_id", "value": "{{clientId}}" },
+                { "key": "client_secret", "value": "{{clientSecret}}" },
+                { "key": "username", "value": "manager" },
+                { "key": "password", "value": "manager" }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakBaseUrl}}/realms/{{realm}}/protocol/openid-connect/token",
+              "host": ["{{keycloakBaseUrl}}"],
+              "path": ["realms", "{{realm}}", "protocol", "openid-connect", "token"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('got a token (200)', () => pm.response.to.have.status(200));",
+                  "var t = pm.response.json().access_token;",
+                  "pm.expect(t).to.be.a('string').and.not.empty;",
+                  "pm.environment.set('managerToken', t);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token - VIEWER (viewer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "client_id", "value": "{{clientId}}" },
+                { "key": "client_secret", "value": "{{clientSecret}}" },
+                { "key": "username", "value": "viewer" },
+                { "key": "password", "value": "viewer" }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakBaseUrl}}/realms/{{realm}}/protocol/openid-connect/token",
+              "host": ["{{keycloakBaseUrl}}"],
+              "path": ["realms", "{{realm}}", "protocol", "openid-connect", "token"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('got a token (200)', () => pm.response.to.have.status(200));",
+                  "var t = pm.response.json().access_token;",
+                  "pm.expect(t).to.be.a('string').and.not.empty;",
+                  "pm.environment.set('viewerToken', t);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Profile & Public",
+      "item": [
+        {
+          "name": "POST /api/users/sync (viewer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{viewerToken}}" }],
+            "url": { "raw": "{{deviceBaseUrl}}/api/users/sync", "host": ["{{deviceBaseUrl}}"], "path": ["api", "users", "sync"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('role is VIEWER', () => pm.expect(pm.response.json().role).to.eql('VIEWER'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/users/me (viewer)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{viewerToken}}" }],
+            "url": { "raw": "{{deviceBaseUrl}}/api/users/me", "host": ["{{deviceBaseUrl}}"], "path": ["api", "users", "me"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('has email', () => pm.expect(pm.response.json().email).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/users/me (no token -> 401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{deviceBaseUrl}}/api/users/me", "host": ["{{deviceBaseUrl}}"], "path": ["api", "users", "me"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 without a token', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/public/threat-feed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{deviceBaseUrl}}/api/public/threat-feed", "host": ["{{deviceBaseUrl}}"], "path": ["api", "public", "threat-feed"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('returns an array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/public/statistics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{deviceBaseUrl}}/api/public/statistics", "host": ["{{deviceBaseUrl}}"], "path": ["api", "public", "statistics"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "var b = pm.response.json();",
+                  "pm.test('has aggregate counters', () => {",
+                  "  pm.expect(b).to.have.property('totalProtectedCompanies');",
+                  "  pm.expect(b).to.have.property('totalActiveDevices');",
+                  "  pm.expect(b).to.have.property('totalBlockedAttacks');",
+                  "  pm.expect(b).to.have.property('attacksByType');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Company Onboarding",
+      "item": [
+        {
+          "name": "POST /api/users/sync (manager)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+            "url": { "raw": "{{deviceBaseUrl}}/api/users/sync", "host": ["{{deviceBaseUrl}}"], "path": ["api", "users", "sync"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "var b = pm.response.json();",
+                  "pm.test('role is COMPANY_ADMIN', () => pm.expect(b.role).to.eql('COMPANY_ADMIN'));",
+                  "if (b.companyId) { pm.environment.set('companyId', b.companyId); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/companies/enroll (manager)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{managerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{companyName}}\",\n  \"cui\": \"{{companyCui}}\",\n  \"industry\": \"Smart Buildings\",\n  \"email\": \"security@demo-buildings.ro\"\n}"
+            },
+            "url": { "raw": "{{deviceBaseUrl}}/api/companies/enroll", "host": ["{{deviceBaseUrl}}"], "path": ["api", "companies", "enroll"] }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// unique per run",
+                  "var stamp = Date.now().toString();",
+                  "pm.environment.set('companyName', 'Demo Secure Buildings ' + stamp);",
+                  "pm.environment.set('companyCui', 'RO' + stamp);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 201 first run, 400 if already enrolled",
+                  "pm.test('201 Created or 400 (already enrolled)', () => pm.expect(pm.response.code).to.be.oneOf([201, 400]));",
+                  "if (pm.response.code === 201) {",
+                  "  var b = pm.response.json();",
+                  "  pm.test('status is PENDING', () => pm.expect(b.status).to.eql('PENDING'));",
+                  "  pm.environment.set('companyId', b.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/devices as VIEWER (-> 403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{viewerToken}}" }],
+            "url": { "raw": "{{deviceBaseUrl}}/api/devices", "host": ["{{deviceBaseUrl}}"], "path": ["api", "devices"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden (RBAC)', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Platform Governance",
+      "item": [
+        {
+          "name": "POST /api/users/sync (admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{deviceBaseUrl}}/api/users/sync", "host": ["{{deviceBaseUrl}}"], "path": ["api", "users", "sync"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('role is PLATFORM_ADMIN', () => pm.expect(pm.response.json().role).to.eql('PLATFORM_ADMIN'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/admin/companies?status=PENDING (admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{deviceBaseUrl}}/api/admin/companies?status=PENDING",
+              "host": ["{{deviceBaseUrl}}"],
+              "path": ["api", "admin", "companies"],
+              "query": [{ "key": "status", "value": "PENDING" }]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('returns an array', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                  "// fall back to the first PENDING company",
+                  "if (!pm.environment.get('companyId')) {",
+                  "  var arr = pm.response.json();",
+                  "  if (arr.length > 0) { pm.environment.set('companyId', arr[0].id); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/admin/companies as COMPANY_ADMIN (-> 403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+            "url": { "raw": "{{deviceBaseUrl}}/api/admin/companies", "host": ["{{deviceBaseUrl}}"], "path": ["api", "admin", "companies"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden (RBAC)', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /api/admin/companies/{id}/approve (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{deviceBaseUrl}}/api/admin/companies/{{companyId}}/approve",
+              "host": ["{{deviceBaseUrl}}"],
+              "path": ["api", "admin", "companies", "{{companyId}}", "approve"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('company is ACTIVE', () => pm.expect(pm.response.json().status).to.eql('ACTIVE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /api/admin/policies (admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"anomalyThreshold\": 0.85,\n  \"maxConsecutiveAttacks\": 3,\n  \"quarantineDurationSeconds\": 20,\n  \"blockedPorts\": \"[21, 23, 445, 3306, 5432]\"\n}"
+            },
+            "url": { "raw": "{{deviceBaseUrl}}/api/admin/policies", "host": ["{{deviceBaseUrl}}"], "path": ["api", "admin", "policies"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "var b = pm.response.json();",
+                  "pm.test('policy version increments', () => pm.expect(b.policyVersion).to.be.a('number').and.to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Device Registration",
+      "item": [
+        {
+          "name": "POST /api/devices (manager)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{managerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceIdentifier\": \"{{deviceIdentifier}}\"\n}"
+            },
+            "url": { "raw": "{{deviceBaseUrl}}/api/devices", "host": ["{{deviceBaseUrl}}"], "path": ["api", "devices"] }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('deviceIdentifier', 'edge-gateway-demo-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "var b = pm.response.json();",
+                  "pm.test('returns a one-time apiKey', () => pm.expect(b.apiKey).to.be.a('string').and.match(/^sk_live_/));",
+                  "pm.environment.set('deviceId', b.id);",
+                  "pm.environment.set('apiKey', b.apiKey);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/devices (manager)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+            "url": { "raw": "{{deviceBaseUrl}}/api/devices", "host": ["{{deviceBaseUrl}}"], "path": ["api", "devices"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('company has at least one device', () => pm.expect(pm.response.json().length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Edge Telemetry & Mitigation",
+      "item": [
+        {
+          "name": "POST /api/telemetry invalid key (-> 401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-API-KEY", "value": "sk_live_invalid000000000000000000000000" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attackType\": \"NORMAL\",\n  \"severity\": \"LOW\",\n  \"sourceIp\": \"10.0.0.1\",\n  \"targetPort\": 443,\n  \"packetRate\": 90.0,\n  \"confidence\": 0.05\n}"
+            },
+            "url": { "raw": "{{telemetryBaseUrl}}/api/telemetry", "host": ["{{telemetryBaseUrl}}"], "path": ["api", "telemetry"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 for an unknown X-API-KEY', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/devices/sync-policy (X-API-KEY)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-API-KEY", "value": "{{apiKey}}" }],
+            "url": { "raw": "{{telemetryBaseUrl}}/api/devices/sync-policy", "host": ["{{telemetryBaseUrl}}"], "path": ["api", "devices", "sync-policy"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "var b = pm.response.json();",
+                  "pm.test('policy + device status present', () => {",
+                  "  pm.expect(b).to.have.property('policyVersion');",
+                  "  pm.expect(b).to.have.property('deviceStatus');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/telemetry NORMAL (accepted)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{apiKey}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attackType\": \"NORMAL\",\n  \"severity\": \"LOW\",\n  \"sourceIp\": \"10.0.1.42\",\n  \"targetPort\": 443,\n  \"packetRate\": 95.0,\n  \"confidence\": 0.08\n}"
+            },
+            "url": { "raw": "{{telemetryBaseUrl}}/api/telemetry", "host": ["{{telemetryBaseUrl}}"], "path": ["api", "telemetry"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('telemetry accepted', () => pm.expect(pm.response.json().status).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/telemetry HIGH #1",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{apiKey}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attackType\": \"SYN_Flood\",\n  \"severity\": \"HIGH\",\n  \"sourceIp\": \"192.168.50.77\",\n  \"targetPort\": 8080,\n  \"packetRate\": 4500.0,\n  \"confidence\": 0.97\n}"
+            },
+            "url": { "raw": "{{telemetryBaseUrl}}/api/telemetry", "host": ["{{telemetryBaseUrl}}"], "path": ["api", "telemetry"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// one HIGH anomaly triggers quarantine",
+                  "pm.test('200 OK or 403 (already quarantined)', () => pm.expect(pm.response.code).to.be.oneOf([200, 403]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/telemetry HIGH #2 (during quarantine -> 403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{apiKey}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attackType\": \"SYN_Flood\",\n  \"severity\": \"HIGH\",\n  \"sourceIp\": \"192.168.50.77\",\n  \"targetPort\": 8080,\n  \"packetRate\": 4500.0,\n  \"confidence\": 0.97\n}"
+            },
+            "url": { "raw": "{{telemetryBaseUrl}}/api/telemetry", "host": ["{{telemetryBaseUrl}}"], "path": ["api", "telemetry"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden (device auto-quarantined)', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/company/alerts (manager)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+            "url": { "raw": "{{deviceBaseUrl}}/api/company/alerts", "host": ["{{deviceBaseUrl}}"], "path": ["api", "company", "alerts"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('alerts recorded', () => pm.expect(pm.response.json().length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/devices/{id}/reset-quarantine (manager)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+            "url": {
+              "raw": "{{deviceBaseUrl}}/api/devices/{{deviceId}}/reset-quarantine",
+              "host": ["{{deviceBaseUrl}}"],
+              "path": ["api", "devices", "{{deviceId}}", "reset-quarantine"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('device back to ACTIVE', () => pm.expect(pm.response.json().status).to.eql('ACTIVE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/telemetry CRITICAL (-> BAN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{apiKey}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attackType\": \"Ransomware_C2\",\n  \"severity\": \"CRITICAL\",\n  \"sourceIp\": \"185.220.101.4\",\n  \"targetPort\": 4444,\n  \"packetRate\": 9800.0,\n  \"confidence\": 0.99\n}"
+            },
+            "url": { "raw": "{{telemetryBaseUrl}}/api/telemetry", "host": ["{{telemetryBaseUrl}}"], "path": ["api", "telemetry"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// active -> 200 BANNED verdict; still quarantined -> 403",
+                  "pm.test('200 OK or 403', () => pm.expect(pm.response.code).to.be.oneOf([200, 403]));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('verdict mentions BANNED', () => pm.expect(pm.response.json().status).to.match(/BANNED/i));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/telemetry after BAN (-> 403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-API-KEY", "value": "{{apiKey}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attackType\": \"Ransomware_C2\",\n  \"severity\": \"CRITICAL\",\n  \"sourceIp\": \"185.220.101.4\",\n  \"targetPort\": 4444,\n  \"packetRate\": 9800.0,\n  \"confidence\": 0.99\n}"
+            },
+            "url": { "raw": "{{telemetryBaseUrl}}/api/telemetry", "host": ["{{telemetryBaseUrl}}"], "path": ["api", "telemetry"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden (device BANNED)', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Admin Device Control & Cleanup",
+      "item": [
+        {
+          "name": "PATCH /api/admin/devices/{id}/unblock (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{deviceBaseUrl}}/api/admin/devices/{{deviceId}}/unblock",
+              "host": ["{{deviceBaseUrl}}"],
+              "path": ["api", "admin", "devices", "{{deviceId}}", "unblock"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('device ACTIVE', () => pm.expect(pm.response.json().status).to.eql('ACTIVE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /api/admin/devices/{id}/block (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{deviceBaseUrl}}/api/admin/devices/{{deviceId}}/block",
+              "host": ["{{deviceBaseUrl}}"],
+              "path": ["api", "admin", "devices", "{{deviceId}}", "block"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('device BANNED', () => pm.expect(pm.response.json().status).to.eql('BANNED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /api/devices/{id} (manager)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+            "url": {
+              "raw": "{{deviceBaseUrl}}/api/devices/{{deviceId}}",
+              "host": ["{{deviceBaseUrl}}"],
+              "path": ["api", "devices", "{{deviceId}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
