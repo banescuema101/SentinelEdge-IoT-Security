@@ -27,6 +27,11 @@ public class TelemetryService {
     // atasez cele 3 repository-uri, precum si mini serviciul meu creat anterior, cu redis
     private final RedisCoordinationService redisService;
 
+    // I also inject the alertPublisher here:
+    private final AlertPublisher alertPublisher;
+    // When setting the device's status on AUTO_QUARANTINED, I will call:
+    // alertPublisher.publishAlert()
+
     @Transactional
     public PolicySyncResponse syncPolicy(IoTDevice authenticatedDevice) {
         SecurityPolicy activePolicy = getActivePolicy();
@@ -96,7 +101,7 @@ public class TelemetryService {
             } else {
                 severity = "MEDIUM";
             }
-            // este anomalie -> salvez alerta !!  in SECURITY_ALERTS
+            // este anomalie -> salvez alerta in SECURITY_ALERTS
             SecurityAlert alert = SecurityAlert.builder()
                     .device(device)
                     .attackType(request.getAttackType())
@@ -120,6 +125,8 @@ public class TelemetryService {
                 device.setStatus("BANNED");
                 appendPortToPolicy(policy, request.getTargetPort());
                 deviceRepository.save(device);
+                // And I will publish the alert:
+                alertPublisher.publishAlert(device.getDeviceIdentifier(), "BANNED", "CRITICAL attack detected on port " + request.getTargetPort());
                 return buildTelemetryResponse(device, policy, isOutdated, "CRITICAL attack detected. Device permanently BANNED and target port blocked.");
 //                return "CRITICAL attack detected. Device permanently BANNED and target port blocked.";
             }
@@ -131,6 +138,11 @@ public class TelemetryService {
                 if (newQuarantineCount >= 3) {
                     device.setStatus("BANNED");
                     deviceRepository.save(device);
+                    alertPublisher.publishAlert(
+                            device.getDeviceIdentifier(),
+                            "BANNED",
+                            "Repeated quarantines exceeded limit (" + newQuarantineCount + ")"
+                    );
                     return buildTelemetryResponse(device, policy, isOutdated, "Repeated quarantines exceeded limit. Device permanently BANNED.");
 //                    return "Repeated quarantines exceeded limit. Device permanently BANNED.";
                 }
@@ -138,6 +150,11 @@ public class TelemetryService {
                 device.setStatus("AUTO_QUARANTINED");
                 deviceRepository.save(device);
                 redisService.putDeviceInQuarantine(device.getId(), policy.getQuarantineDurationSeconds());
+                alertPublisher.publishAlert(
+                        device.getDeviceIdentifier(),
+                        "AUTO_QUARANTINED",
+                        "Threshold exceeded (" + policy.getQuarantineDurationSeconds() + "s quarantine)"
+                );
                 return buildTelemetryResponse(device, policy, isOutdated, "Threshold exceeded. Device placed in AUTO_QUARANTINED for "
                         + policy.getQuarantineDurationSeconds() + "s.");
 //                return "Threshold exceeded. Device placed in AUTO_QUARANTINED for "
