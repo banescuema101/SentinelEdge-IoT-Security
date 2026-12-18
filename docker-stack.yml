@@ -77,8 +77,23 @@
   alert-notification-service:
     image: sentineledge/alert-notification-service:1.0
     environment:
+      # the first 2 variables are used by RedisConnectionFactory (from RedisAlertConfig)
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
+
+      # Google SMTP server address and port:
+      SPRING_MAIL_HOST: smtp.gmail.com
+      SPRING_MAIL_PORT: 587
+
+      SPRING_MAIL_USERNAME: banescuema@gmail.com
+      # the password used by JavaNotificationSender for SMTP
+      # authentication to Gmail.
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
+      
+      # I want Spring Mail to ask for username + password, before sending the message
+      SPRING_MAIL_AUTH: "true"
+      SPRING_MAIL_STARTTLS: "true"
+      ALERT_MAIL_TO: banescuema@gmail.com
     ports:
       - "8083:8083"
     networks:
