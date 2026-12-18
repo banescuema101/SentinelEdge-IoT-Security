@@ -139,3 +139,25 @@ cd iot_simulator
 pip install -r requirements.txt
 python simulator.py
 ```
+
+### 5. Try the REST API
+
+To walk through every endpoint end to end, run the demo script from the project root:
+
+```powershell
+./demo.ps1
+```
+
+It authenticates each role against Keycloak, onboards a company, registers a gateway and drives a full attack-to-quarantine-to-ban scenario, printing the result of each call.
+
+### 6. Run the Postman Collection
+
+Prefer Postman? The `postman/` folder has a ready-to-run collection with assertions on every request.
+
+1. Open Postman and import both files from `postman/`:
+   * `SentinelEdge-IoT.postman_collection.json`
+   * `SentinelEdge-IoT.postman_environment.json`
+2. Pick the **SentinelEdge IoT - Local** environment from the dropdown (top right).
+3. Open the collection, click **Run**, and start the Collection Runner.
+
+Keep the folders in order. The runner fetches a token for each role, onboards and approves a company, registers a gateway, then drives the telemetry quarantine and ban flow before cleaning up. You can re-run it as many times as you like, it generates a fresh company and device each pass.
