@@ -70,7 +70,7 @@
       - telemetry_net
       - monitoring_net
     deploy:
-      replicas: 2
+      replicas: 3
       restart_policy:
         condition: on-failure
 
