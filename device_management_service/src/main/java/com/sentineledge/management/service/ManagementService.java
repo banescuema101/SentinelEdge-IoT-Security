@@ -166,7 +166,7 @@ public class ManagementService {
         User user = userSyncService.getOrCreateUser(jwt);
         IoTDevice device = findDeviceAndVerifyCompany(deviceId, user);
 
-        redisTemplate.delete("quarantine:" + device.getDeviceIdentifier());
+        redisTemplate.delete("quarantine:" + device.getId());
         deviceRepository.delete(device);
     }
 
@@ -189,7 +189,7 @@ public class ManagementService {
 
         device.setStatus("ACTIVE");
         device.setConsecutiveAttacks(0);
-        redisTemplate.delete("quarantine:" + device.getDeviceIdentifier());
+        redisTemplate.delete("quarantine:" + device.getId());
         return deviceRepository.save(device);
     }
 
@@ -255,7 +255,7 @@ public class ManagementService {
     public IoTDevice blockDevice(UUID deviceId) {
         IoTDevice device = findDeviceById(deviceId);
         device.setStatus("BANNED");
-        redisTemplate.delete("quarantine:" + device.getDeviceIdentifier());
+        redisTemplate.delete("quarantine:" + device.getId());
         return deviceRepository.save(device);
     }
 
@@ -265,7 +265,7 @@ public class ManagementService {
         device.setStatus("ACTIVE");
         device.setConsecutiveAttacks(0);
         device.setQuarantineCount(0);
-        redisTemplate.delete("quarantine:" + device.getDeviceIdentifier());
+        redisTemplate.delete("quarantine:" + device.getId());
         return deviceRepository.save(device);
     }
 

@@ -139,3 +139,9 @@ cd iot_simulator
 pip install -r requirements.txt
 python simulator.py
 ```
+
+
+## TO DO 
+-> Sa avem o suita de teste efectiv automate in postman, 
+-> pot salva automat tokenul atunci cand se realizeaza o cerere din aia de connect la keycloack
+-> a.i sa nu mai trebuiasca eu sa il iau automat.

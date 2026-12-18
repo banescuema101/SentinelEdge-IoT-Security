@@ -1,0 +1,24 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+scrape_configs:
+  - job_name: "device-management-service"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["device-management-service:8081"]
+
+  - job_name: "telemetry-ingestion-service"
+    metrics_path: "/actuator/prometheus"
+    # In Docker Swarm, folosesc tasks.<service> pentru a descoperi
+    # toate replicile
+    dns_sd_configs:
+      - names:
+          - "tasks.telemetry-ingestion-service"
+        type: "A"
+        port: 8082
+
+  - job_name: "alert-notification-service"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["alert-notification-service:8083"]

@@ -169,6 +169,8 @@ public class TelemetryService {
 
     private String acquireLockWithRetry(java.util.UUID deviceId) {
         for (int i = 0; i < 3; i++) {
+            // daca nu nu sterge nimeni cheia lock:device:deviceId, se va sterge oricum
+            // by default dupa 5 secunde, sa nu blochez flow-ul.
             String token = redisService.tryAcquireDeviceLock(deviceId, Duration.ofSeconds(5));
             if (token != null) {
                 return token;

@@ -1,4 +1,4 @@
-services:
+﻿services:
   postgres:
     image: postgres:16-alpine
     environment:
@@ -48,6 +48,7 @@ services:
     networks:
       - data_net
       - mgmt_net
+      - monitoring_net
     deploy:
       replicas: 1
       restart_policy:
@@ -67,8 +68,57 @@ services:
     networks:
       - data_net
       - telemetry_net
+      - monitoring_net
     deploy:
       replicas: 2
+      restart_policy:
+        condition: on-failure
+
+  alert-notification-service:
+    image: sentineledge/alert-notification-service:1.0
+    environment:
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+    ports:
+      - "8083:8083"
+    networks:
+      - data_net
+      - monitoring_net
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - monitoring_net
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks:
+      - monitoring_net
+    deploy:
+      replicas: 1
       restart_policy:
         condition: on-failure
 
@@ -79,9 +129,10 @@ networks:
     driver: overlay
   telemetry_net:
     driver: overlay
+  monitoring_net:
+    driver: overlay
 
 volumes:
   postgres_swarm_data:
-
-
-    #to-do
+  prometheus_data:
+  grafana_data:
